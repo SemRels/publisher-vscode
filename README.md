@@ -9,7 +9,7 @@ binary in an environment where it is installed.
 ```yaml
 plugins:
   - uses: "@semrel/publisher-vscode"
-    phase: publish
+    phase: release
     args:
       file: dist/extension.vsix
       auth: oidc

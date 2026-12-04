@@ -3,8 +3,8 @@
 
 Publishes an existing VSIX using `vsce publish --packagePath`. Install a current
 `@vscode/vsce` with trusted-publishing support and make `vsce` available on
-`PATH`; the provided container image does not include it, so use the native
-binary in an environment where it is installed.
+`PATH`; use the native binary in an environment where it is installed. No
+container image is published.
 
 ```yaml
 plugins:

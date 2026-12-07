@@ -31,6 +31,14 @@ must agree on identity and release version.
 calling `vsce` or publishing. Actual publishing and Marketplace authentication
 require an appropriately configured account.
 
+## Installation
+
+```sh
+semrel plugin install @semrel/publisher-vscode
+```
+
+This installs the binary from the registry and records its checksums in `.semrel.lock`. See the [plugin documentation](https://www.semrel.io/plugins/publishers/publisher-vscode/) for configuration, prerequisites, and dry-run behavior.
+
 ## Development
 
 ```sh

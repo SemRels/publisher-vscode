@@ -11,12 +11,20 @@ Publishes an existing VSIX using `vsce publish --packagePath`. Install a current
 `PATH`.
 
 This plugin is distributed as the standalone Go binary
-`semrel-plugin-publisher-vscode`. Semrel executes the binary as a subprocess,
-provides plugin configuration through `SEMREL_PLUGIN_*` environment variables,
-provides release context through `SEMREL_*` environment variables, reads
-standard output, and treats exit code `0` as success and any non-zero exit code
-as failure. Install the binary in `~/.semrel/plugins/` or anywhere on your
-`$PATH`.
+`semrel-plugin-publisher-vscode`. Semrel starts the binary and talks to it
+over the semrel gRPC plugin protocol: the plugin receives the release context
+and its `args:` from `.semrel.yaml` and reports the result back to semrel.
+Install the binary in `~/.semrel/plugins/` or anywhere on your `$PATH`.
+
+## Protocol
+
+The plugin speaks only the semrel gRPC plugin protocol
+([ADR-001](https://github.com/SemRels/semrel/blob/main/docs/adr/ADR-001-grpc-plugin-transport.md),
+hashicorp/go-plugin) and serves `PublisherPlugin.Publish`. It requires semrel
+0.33.0 or later. The legacy
+`SEMREL_*` environment/stdout/exit-code protocol is no longer supported:
+running the binary directly prints a hint and exits with code 2. Use
+`plugin --version` to print the plugin version.
 
 ## Installation
 
@@ -68,23 +76,22 @@ plugins:
 
 ## Options
 
-Every option can be set as an entry under `args` in `.semrel.yaml`. semrel
-passes each entry to the plugin as the environment variable shown in the table,
-so you can also set that variable directly (for example in your CI environment)
-instead of using `args`.
+Every option can be set as an entry under `args` in `.semrel.yaml`. You can
+also set the environment variable shown in the table in the environment semrel
+runs in (for example in your CI environment). `args` take precedence over the
+environment variable.
 
 | Argument | Environment variable | Required | Description | Default |
 | --- | --- | --- | --- | --- |
 | `file` | `SEMREL_PLUGIN_FILE` | Required | Path to the VSIX file to publish. | - |
 | `auth` | `SEMREL_PLUGIN_AUTH` | Optional | Authentication method: `oidc` (GitHub Actions trusted publishing) or `azure` (Azure credential). | `oidc` |
 
-## `SEMREL_*` release context used
+## Release context used
 
-| Variable | Description |
+| Field | Description |
 | --- | --- |
-| `SEMREL_VERSION` | Release version; a leading `v` is removed. |
-| `SEMREL_NEXT_VERSION` | Used when `SEMREL_VERSION` is empty; a leading `v` is removed. |
-| `SEMREL_DRY_RUN` | Boolean. When true, the plugin validates its inputs and prints the command instead of running it. An unparsable value is an error. |
+| version | Release version; a leading `v` is removed. |
+| dry-run | When true, the plugin validates its inputs and reports the command instead of running it. |
 
 ## Behavior
 
@@ -97,9 +104,17 @@ metadata are not supported. Marketplace prereleases use numeric versions and
 must be marked when building the VSIX. The embedded package and VSIX manifests
 must agree on identity and release version.
 
-With `SEMREL_DRY_RUN=true` the plugin validates the archive and prints the
-command without calling `vsce` or publishing. Actual publishing requires an
-appropriately configured Marketplace account.
+In dry-run mode the plugin validates the archive and reports the command
+without calling `vsce` or publishing. Actual publishing requires an
+appropriately configured Marketplace account. After a successful publish the
+`Publish` response lists the VSIX file name in `published`.
+
+Try the plugin manually with `semrel plugin call`:
+
+```bash
+semrel plugin call publisher-vscode --phase release --version 1.2.3 \
+  --arg file=dist/extension.vsix --dry-run
+```
 
 ## License
 

@@ -8,14 +8,28 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
 	"strings"
 
 	"github.com/SemRels/publisher-vscode/internal/plugin"
+	"github.com/SemRels/semrel-api/sdk"
 )
 
+const (
+	pluginName          = "publisher-vscode"
+	pluginSchemaVersion = 1
+)
+
+// version is set at build time via -ldflags "-X main.version=...".
+var version = "dev"
+
 func main() {
-	os.Exit(run(os.Stdout, os.Stderr, os.Getenv, plugin.Run))
+	sdk.Serve(sdk.Plugin{
+		Name:           pluginName,
+		Version:        version,
+		SchemaVersion:  pluginSchemaVersion,
+		SupportsDryRun: true,
+		Publisher:      newPublisherServer(plugin.Run),
+	})
 }
 
 func run(stdout, stderr io.Writer, getenv func(string) string, execute func(context.Context, []string, io.Writer, io.Writer) error) int {
